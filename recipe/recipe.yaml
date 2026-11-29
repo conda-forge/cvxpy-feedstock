@@ -1,5 +1,5 @@
 context:
-  version: "1.9.3"
+  version: "1.9.4"
 
 recipe:
   name: cvxpy-split
@@ -7,7 +7,7 @@ recipe:
 
 source:
   - url: https://github.com/cvxpy/cvxpy/archive/refs/tags/v${{ version }}.tar.gz
-    sha256: c75139161c01116ce4b17d25483ece2c98b3ec93ffd4bf7ba5776de971373514
+    sha256: f5429e454439ace6097aa7804c2f54827f85a1b108aa978de90b068e8b46fed1
     patches:
       # test that fails due to timing issues on slow CI agents when in emulation
       - patches/0001-loosen-time-limit-in-test_scipy_mi_time_limit_reache.patch
@@ -15,7 +15,7 @@ source:
       - patches/0002-disable-deadline-for-test_nd_bool_index.patch
 
 build:
-  number: 2
+  number: 0
   skip:
     - match(python, "<3.11")
 
