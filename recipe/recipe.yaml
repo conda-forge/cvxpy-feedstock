@@ -1,13 +1,14 @@
 context:
-  version: "1.10.0.dev227+g873f69b15"
+  version: "1.10.0.dev223+gca3bc15c4"
 
 recipe:
   name: cvxpy-split
   version: ${{ version }}
 
 source:
-  - url: ${{ env.get("CVXPY_SDIST_BASE_URL", default="https://pypi.org/packages/source/c/cvxpy") }}/cvxpy-${{ version }}.tar.gz
-    sha256: e20a347aeaf3b09ff7495e948609fa6cfc29602720f11fbdc1f07fcebe72f566
+  # Switch to the official PyPI sdist and checksum before merging.
+  - url: https://github.com/cvxpy/cvxpy/archive/ca3bc15c4928c8646137c22b0546a1eafff6d617.tar.gz
+    sha256: a2ff988b07d4cc16405b6e9bc452a5d68c8e24142d499ee81024fc3c8dc1a9d4
     patches:
       # test that fails due to timing issues on slow CI agents when in emulation
       - patches/0001-loosen-time-limit-in-test_scipy_mi_time_limit_reache.patch
@@ -25,11 +26,13 @@ outputs:
       version: ${{ version }}
     build:
       script:
-        # if not in release mode, this may lead to issues, see
-        # https://github.com/cvxpy/cvxpy/issues/1690
-        - if: unix
-          then: export CXXFLAGS="${CXXFLAGS} -DNDEBUG"
-        - python -m pip install . --no-deps --no-build-isolation -vvv
+        env:
+          # Only needed for the pre-release GitHub archive, which lacks PKG-INFO.
+          SETUPTOOLS_SCM_PRETEND_VERSION_FOR_CVXPY: ${{ version }}
+        content:
+          - if: unix
+            then: export CXXFLAGS="${CXXFLAGS} -DNDEBUG"
+          - python -m pip install . --no-deps --no-build-isolation -vvv
     requirements:
       build:
         - if: build_platform != target_platform
