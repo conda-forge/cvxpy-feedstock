@@ -1,13 +1,13 @@
 context:
-  version: "1.9.4"
+  version: "1.10.0.dev227+g873f69b15"
 
 recipe:
   name: cvxpy-split
   version: ${{ version }}
 
 source:
-  - url: https://github.com/cvxpy/cvxpy/archive/refs/tags/v${{ version }}.tar.gz
-    sha256: f5429e454439ace6097aa7804c2f54827f85a1b108aa978de90b068e8b46fed1
+  - url: ${{ env.get("CVXPY_SDIST_BASE_URL", default="https://pypi.org/packages/source/c/cvxpy") }}/cvxpy-${{ version }}.tar.gz
+    sha256: e20a347aeaf3b09ff7495e948609fa6cfc29602720f11fbdc1f07fcebe72f566
     patches:
       # test that fails due to timing issues on slow CI agents when in emulation
       - patches/0001-loosen-time-limit-in-test_scipy_mi_time_limit_reache.patch
@@ -28,11 +28,7 @@ outputs:
         # if not in release mode, this may lead to issues, see
         # https://github.com/cvxpy/cvxpy/issues/1690
         - if: unix
-          then:
-            - export CXXFLAGS="${CXXFLAGS} -DNDEBUG"
-            - rm $SRC_DIR/pyproject.toml
-          else:
-            - del %SRC_DIR%\pyproject.toml
+          then: export CXXFLAGS="${CXXFLAGS} -DNDEBUG"
         - python -m pip install . --no-deps --no-build-isolation -vvv
     requirements:
       build:
@@ -49,10 +45,14 @@ outputs:
         - pybind11
         - numpy
         - pip
-        - setuptools
+        - setuptools >=68.1
+        - setuptools_scm >=8
+        - scipy >=1.13
+        - wheel
       run:
         - python
         - scipy >=1.13.0
+        - sparsediffpy >=0.10.0,<0.11.0
         - qdldl-python >= 0.1.7.post5
         # default run-export of numpy is too loose (>=1.23,<3); cvxpy really needs >=2
         - numpy >=2
@@ -62,6 +62,16 @@ outputs:
             # public interface is defined (see #75) to be the content of
             # https://github.com/cvxpy/cvxpy/blob/master/cvxpy/__init__.py
             - cvxpy
+            - cvxpy.cvxcore.python._cvxcore
+            - sparsediffpy._sparsediffengine
+          # Solver dependencies in the wheel metadata belong to the full output.
+          pip_check: false
+      - script:
+          interpreter: python
+          content:
+            - from importlib.metadata import version
+            - import cvxpy
+            - assert cvxpy.__version__ == version("cvxpy") == "${{ version }}"
       - package_contents:
           site_packages:
             # ensure that the package metadata did not mangle in the git hash
@@ -82,7 +92,7 @@ outputs:
         - highspy >=1.14.0
         - osqp >=1.0.0
         - clarabel >=0.5
-        - scs >=3.2.4
+        - scs >=3.2.4.post1
     tests:
       - python:
           imports:
@@ -122,8 +132,7 @@ outputs:
             - if: match(python, "==3.13")
               then:
                 - 'tests_to_skip += " or test_sparsity_condition"'
-            # diff-engine (NLP) tests need sparsediffpy, which is not packaged on conda-forge yet
-            - 'sys.exit(pytest.main(["-v", "cvxpy/tests", "--ignore=cvxpy/tests/nlp_tests/stress_tests_diff_engine", "-k", f"not ({tests_to_skip})"]))'
+            - 'sys.exit(pytest.main(["-v", "cvxpy/tests", "-k", f"not ({tests_to_skip})"]))'
 
 about:
   homepage: http://www.cvxpy.org/
