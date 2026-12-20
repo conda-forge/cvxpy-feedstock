@@ -1,14 +1,13 @@
 context:
-  version: "1.10.0.dev223+gca3bc15c4"
+  version: "1.10.0"
 
 recipe:
   name: cvxpy-split
   version: ${{ version }}
 
 source:
-  # Switch to the official PyPI sdist and checksum before merging.
-  - url: https://github.com/cvxpy/cvxpy/archive/ca3bc15c4928c8646137c22b0546a1eafff6d617.tar.gz
-    sha256: a2ff988b07d4cc16405b6e9bc452a5d68c8e24142d499ee81024fc3c8dc1a9d4
+  - url: https://pypi.org/packages/source/c/cvxpy/cvxpy-${{ version }}.tar.gz
+    sha256: e6b6f3fa72ca949e0fa84cb15d7e94edb44b52f09b1f9abf034a6dfa56832afb
     patches:
       # test that fails due to timing issues on slow CI agents when in emulation
       - patches/0001-loosen-time-limit-in-test_scipy_mi_time_limit_reache.patch
@@ -26,9 +25,6 @@ outputs:
       version: ${{ version }}
     build:
       script:
-        env:
-          # Only needed for the pre-release GitHub archive, which lacks PKG-INFO.
-          SETUPTOOLS_SCM_PRETEND_VERSION_FOR_CVXPY: ${{ version }}
         content:
           - if: unix
             then: export CXXFLAGS="${CXXFLAGS} -DNDEBUG"
